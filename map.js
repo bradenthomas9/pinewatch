@@ -376,3 +376,4 @@ resize();
 refresh();
 document.fonts.ready.then(draw);
 if (query.get("view") === "transitions") $("flows").click();
+if (query.get("view") === "context") $("context").click();

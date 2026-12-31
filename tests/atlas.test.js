@@ -118,3 +118,23 @@ test("Nacogdoches, 2020–2025, identifies the leading transitions and preserves
     ],
   );
 });
+require("../data/context.js");
+test("forest composition reconciles for every county and snapshot", () => {
+  for (const year of M.years) {
+    D.annual[year].forEach((r,id) => {
+      assert.equal(M.sum(CONTEXT.mix[year].map(group => group[id])),r[0]);
+    });
+  }
+});
+test("road proximity and evergreen conversions are subsets of gross development", () => {
+  assert.equal(new Set(Object.values(CONTEXT.roadChecksums)).size,8);
+  for (const [key, matrices] of Object.entries(D.pairs)) {
+    const [a,b] = key.split("-").map(Number);
+    const {near,evergreen} = CONTEXT.pairs[key];
+    for(const counts of [near, evergreen]) assert.equal(counts[0],M.sum(counts.slice(1)));
+    matrices.forEach((row,id) => {
+      assert.ok(near[id]>=0 && near[id] <= D.annual[b][id][1]-row[6]);
+      assert.ok(evergreen[id]>=0 && evergreen[id]<=row[1]);
+    });
+  }
+});

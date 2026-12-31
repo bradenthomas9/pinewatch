@@ -16,15 +16,16 @@ STEP = 90
 BOUNDS = (X, Y - HEIGHT * STEP, X + WIDTH * STEP, Y)
 
 
-def download(year):
-    path = CACHE / f"{year}.tif"
+def download(year, roads=False):
+    path = CACHE / (f"roads-{year}.tif" if roads else f"{year}.tif")
+    layer = "Impervious-Descriptor" if roads else "Land-Cover"
     if path.exists():
         return
     params = dict(
         service="WCS",
         version="1.0.0",
         request="GetCoverage",
-        coverage="Land-Cover-Native_conus_year_data",
+        coverage=f"{layer}-Native_conus_year_data",
         CRS="EPSG:5070",
         BBOX=",".join(map(str, BOUNDS)),
         WIDTH=WIDTH,
@@ -34,7 +35,7 @@ def download(year):
     )
     for attempt in range(3):
         try:
-            url = SOURCE + "?" + "&".join(f"{k}={v}" for k, v in params.items())
+            url = SOURCE.replace("Land-Cover", layer) + "?" + "&".join(f"{k}={v}" for k, v in params.items())
             raw = subprocess.check_output(["curl", "-LsS", "--max-time", "150", url])
             if raw[:2] not in (b"II", b"MM"):
                 raise ValueError((url, raw[:500]))

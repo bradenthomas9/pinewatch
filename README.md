@@ -74,6 +74,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python scripts/fetch.py
 python scripts/build.py
+python scripts/context.py
 python scripts/fetch_county_histograms.py
 node --test
 ```
@@ -81,3 +82,11 @@ node --test
 The data service can revise prior years. Compare [SHA-256 checksums](data/checksums.json) of the decoded class arrays before replacing the checked-in baseline. Remove cached years before requesting revised source data. To regenerate the comparison figure, install Matplotlib and run `python scripts/figure.py`.
 
 Typography uses Manrope and IBM Plex Mono under their included SIL Open Font Licenses. All map colors and regional analysis are original to Pinewatch.
+
+## Forest mix and road proximity
+
+Select **Forest mix & road proximity** to compare the share of forest in evergreen (42), deciduous (41) and mixed (43) classes. The evergreen share of the whole study area uses all samples, including water. A species inventory would be needed for a pine-only estimate.
+
+For each pair of dates, the panel counts gains into developed classes 21–24 and measures the fraction within 500 m of a road mapped at the earlier endpoint. The [Annual NLCD Impervious Descriptor](https://www.mrlc.gov/data/type/impervious-descriptor) supplies road class 1. Distances are Euclidean between 90 m sample centers across county lines. Narrow roads may be missed. This metric does not measure routing, legal access, or causation. Evergreen conversions and road proximity can overlap.
+
+Run `python scripts/context.py` after building the atlas to regenerate `data/context.js`. This downloads eight additional descriptor layers and verifies the land-cover inputs against the atlas checksums before aggregating.

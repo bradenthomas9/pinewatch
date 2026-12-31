@@ -359,3 +359,32 @@ $("export").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
+
+// Only show the extra detail when requested. Both denominators are explicit.
+$("context").onclick = () => {
+  const {a,b,id} = state;
+  const {mix,pairs} = window.CONTEXT;
+  const change = pairs[a+"-"+b];
+  const gain = stats(1).gained;
+  const pct = (n,total) => total ? (100*n/total).toFixed(1)+"%" : "—";
+  const forest = y => D.annual[y][id][0];
+  const share = (y,i) => pct(mix[y][i][id],forest(y));
+  const county = M.sum(D.annual[b][id]);
+  const near = change.near[id]*M.acres;
+  const evergreen = change.evergreen[id]*M.acres;
+  const types = ["Evergreen","Deciduous","Mixed"];
+  const rows = types.map((name,i) => {
+    const delta = (mix[b][i][id]-mix[a][i][id])*M.acres;
+    return `<tr><th scope="row">${name}</th><td>${share(a,i)}</td><td>${share(b,i)}</td><td>${signed(delta)}</td></tr>`;
+  }).join("");
+  dialog(`<section class="composition"><h2>${M.zone(id)}</h2>
+    <div class="dates">${a} → ${b}</div>
+    <h3>What made up the forest?</h3>
+    <p>In ${b}, evergreen forest covered <b>${pct(mix[b][0][id],county)} of the ${id?"county":"study area"}</b> and accounted for <b>${share(b,0)} of its forest</b>.</p>
+    <table><thead><tr><th>Forest mix</th><th>${a}</th><th>${b}</th><th>Δ acres</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">Evergreen includes pines and other evergreen trees. These satellite classes cannot identify individual species. A shift between forest types can change these acreages even where forest remains.</p>
+    <h3>Where did development spread?</h3>
+    ${gain ? `<p>Of the <b>${fmt(gain)} newly developed acres</b>, ${fmt(evergreen)} were evergreen forest in ${a}.</p>
+    <div class="roadStat"><strong>${pct(near,gain)}</strong> <span>of new development was within 500 m of a road mapped in ${a}.</span></div>` : "<p>No newly developed acres were detected.</p>"}
+    <p class="note">Newly developed acres count gains before subtracting losses. Distance uses straight lines to sampled <a href="https://www.mrlc.gov/data/type/impervious-descriptor" target="_blank" rel="noopener">USGS road pixels</a>. The 90 m grid can miss narrow roads. Proximity alone cannot establish access or explain why development occurred.</p></section>`);
+};
