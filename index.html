@@ -11,8 +11,9 @@
   <body>
     <header>
       <div class="brand"><img src="pine.svg" alt="" />Pinewatch</div>
-      <span class="tag">East Texas land observatory</span>
+      <span class="tag">An atlas of East Texas</span>
       <nav>
+        <button id="field">Field notes</button>
         <button id="rank"><i data-i="rank"></i>Counties</button
         ><button id="about"><i data-i="info"></i>Methods</button
         ><button id="export" aria-label="Download annual data as CSV">
@@ -32,6 +33,16 @@
             <i data-i="layers"></i>Land cover</button
           ><button data-mode="split"><i data-i="split"></i>Compare</button
           ><button data-mode="change"><i data-i="change"></i>Change</button>
+        </div>
+        <div id="eras" class="glass">
+          <button data-era="plate">1881</button
+          ><button data-era="swipe">Then &amp; now</button
+          ><button data-era="woods">Lasting woods</button>
+        </div>
+        <div id="journey" class="glass">
+          <button id="prevNote" aria-label="Previous place">‹</button>
+          <select id="place" aria-label="East Texas field note"></select>
+          <button id="nextNote" aria-label="Next place">›</button>
         </div>
         <div id="controls" class="glass">
           <button id="zoomIn" aria-label="Zoom in">+</button
@@ -72,7 +83,8 @@
           <div id="ticks"></div>
         </div>
       </section>
-      <aside>
+      <aside id="notebook"></aside>
+      <aside id="dashboard">
         <div class="overline">
           <span>Study area</span
           ><button id="reset">Reset view <i data-i="reset"></i></button>
@@ -95,13 +107,19 @@
           <div id="chart"></div>
           <div id="changes"></div>
         </div>
-        <button id="context">Forest mix & road proximity<i data-i="arrow"></i></button>
+        <button id="context">
+          Forest mix & road proximity<i data-i="arrow"></i>
+        </button>
         <button id="flows">
           Explore land transitions<i data-i="arrow"></i>
         </button>
         <p id="insight"></p>
         <button id="trace">Trace forest history <i data-i="arrow"></i></button>
-        <footer>USGS Annual NLCD &nbsp;·&nbsp; 90 m sample grid</footer>
+        <footer>
+          <button id="methodLink">
+            Methods · USGS Annual NLCD &nbsp;·&nbsp; 90 m sample grid
+          </button>
+        </footer>
       </aside>
     </main>
     <dialog id="modal">
@@ -116,6 +134,8 @@
     <script src="data/history.js"></script>
     <script src="model.js"></script>
     <script src="app.js"></script>
+    <script src="data/woods.js"></script>
     <script src="map.js"></script>
+    <script src="notes.js"></script>
   </body>
 </html>

@@ -1,4 +1,5 @@
 "use strict";
+let reading = false;
 const canvas = $("surface"),
   ctx = canvas.getContext("2d"),
   swipe = $("swipe"),
@@ -180,7 +181,8 @@ function resize() {
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   positionSlider();
-  if (state.id) fitView();
+  if (reading) centerNote();
+  else if (state.id) fitView();
   else initialView();
 }
 function draw() {
@@ -214,20 +216,21 @@ function paint() {
   const mask = new Path2D();
   mask.rect(0, 0, D.width, D.height);
   for (const [i, p] of paths.entries()) {
-    if (!state.id || state.id === i + 1) mask.addPath(p);
+    if (reading || !state.id || state.id === i + 1) mask.addPath(p);
     ctx.strokeStyle = "#fcffe795";
     ctx.lineWidth = 0.8 / z;
-    ctx.stroke(p);
+    if (!reading) ctx.stroke(p);
   }
   ctx.fillStyle = state.id ? "#051c2299" : "#081d2566";
-  ctx.fill(mask, "evenodd");
-  if (state.id) {
+  if (!reading) ctx.fill(mask, "evenodd");
+  if (!reading && state.id) {
     ctx.strokeStyle = "#f1ffb3";
     ctx.lineWidth = 2 / z;
     ctx.stroke(paths[state.id - 1]);
   }
   ctx.restore();
   const taken = [];
+  if (reading) drawNote(ox,oy,z,taken);
   for (const [name, [px, py]] of Object.entries(D.cities)) {
     const sx = ox + px * z,
       sy = oy + py * z;
@@ -331,7 +334,7 @@ canvas.onpointermove = (e) => {
   const [x, y] = [e.offsetX, e.offsetY],
     p = pointers.get(e.pointerId);
   if (!p) {
-    if (e.pointerType !== "mouse") return;
+    if (reading || e.pointerType !== "mouse") return;
     const id = countyAt(x, y),
       tip = $("tip");
     tip.hidden = !id;
@@ -366,7 +369,7 @@ canvas.onpointercancel = (e) => {
 };
 canvas.onpointerup = (e) => {
   pointers.delete(e.pointerId);
-  if (!moved) {
+  if (!moved && !reading) {
     const id = countyAt(e.offsetX, e.offsetY);
     if (id) selectCounty(id);
   }

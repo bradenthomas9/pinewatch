@@ -76,6 +76,7 @@ python scripts/fetch.py
 python scripts/build.py
 python scripts/context.py
 python scripts/history.py
+python scripts/woods.py
 python scripts/fetch_county_histograms.py
 node --test
 ```
@@ -101,3 +102,13 @@ The endpoint measure counts those sites mapped as forest in both final years. It
 Across the 32 counties from 1985 to 2025, an estimated 3.84 million acres met the two-year absence rule. Of these, 51.8% mapped as forest in both 2024 and 2025. Those acres disappear from a comparison of endpoints alone. Maps cannot establish harvest, disturbance cause, permanent deforestation or ecological recovery. Adjacent annual classifications can have correlated errors. These sensitivity checks are not confidence intervals.
 
 After downloading all 41 years, run `python scripts/history.py` to rebuild the histories. Input arrays must match the atlas checksums. Run `PYTHONPATH=scripts python -m unittest discover -s tests` for synthetic histories and `node --test` for the aggregate checks.
+
+## Field notes
+
+Open **Field notes** for seven short readings across East Texas. The atlas keeps historical evidence separate from satellite estimates.
+
+- **1881** uses the original [C. S. Sargent pine survey](https://www2.census.gov/library/publications/decennial/1880/vol-09-forests/1880v9-10.pdf#page=23) in the US Census forest report. It depicts commercially important pine regions and cut timber. It cannot be used to measure old-growth acreage. Run `bash scripts/plate.sh` with Poppler, ImageMagick and GDAL to reproduce the regional excerpt. Twenty printed graticule intersections guide a second-order transformation to EPSG:5070. The historic map and place markers are approximate.
+- **Then & now** pairs that survey with 2025 land cover for visual comparison only. It does not interpolate observations between 1881 and 1985. The current place names and gold orientation dot are modern annotations.
+- **Lasting woods** uses two mutually exclusive masks. Forest covers samples always in classes 41–43, allowing changes among those classes. Woody wetland covers samples always in class 90. A switch between those groups fails both tests. Pale blue is 2025 water. The unmarked background includes all remaining locations. Run `python scripts/woods.py` after fetching all 41 annual rasters. The display uses 180 m spacing and county figures use 90 m samples. Continuous classification cannot establish stand age, absence of logging or old-growth status.
+
+Photograph of the Kirby Nature Trail cypress slough by Scott Sharaga, [National Park Service, Big Thicket National Preserve](https://www.nps.gov/bith/planyourvisit/turkey-creek-unit.htm). Historical and ecological sources are linked from the individual notes. The [Forest Service's Boykin Springs account](https://www.fs.usda.gov/sites/nfs/files/r08/texas/publication/FEIS%20%28Appendix%20F%2C%20Page%2016%20thru%20End%29.pdf#page=16) is a dated description, not a surveyed boundary of the remaining old growth.

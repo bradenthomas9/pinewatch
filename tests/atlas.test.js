@@ -121,43 +121,68 @@ test("Nacogdoches, 2020–2025, identifies the leading transitions and preserves
 require("../data/context.js");
 test("forest composition reconciles for every county and snapshot", () => {
   for (const year of M.years) {
-    D.annual[year].forEach((r,id) => {
-      assert.equal(M.sum(CONTEXT.mix[year].map(group => group[id])),r[0]);
+    D.annual[year].forEach((r, id) => {
+      assert.equal(M.sum(CONTEXT.mix[year].map((group) => group[id])), r[0]);
     });
   }
 });
 test("road proximity and evergreen conversions are subsets of gross development", () => {
-  assert.equal(new Set(Object.values(CONTEXT.roadChecksums)).size,8);
+  assert.equal(new Set(Object.values(CONTEXT.roadChecksums)).size, 8);
   for (const [key, matrices] of Object.entries(D.pairs)) {
-    const [a,b] = key.split("-").map(Number);
-    const {near,evergreen} = CONTEXT.pairs[key];
-    for(const counts of [near, evergreen]) assert.equal(counts[0],M.sum(counts.slice(1)));
-    matrices.forEach((row,id) => {
-      assert.ok(near[id]>=0 && near[id] <= D.annual[b][id][1]-row[6]);
-      assert.ok(evergreen[id]>=0 && evergreen[id]<=row[1]);
+    const [a, b] = key.split("-").map(Number);
+    const { near, evergreen } = CONTEXT.pairs[key];
+    for (const counts of [near, evergreen])
+      assert.equal(counts[0], M.sum(counts.slice(1)));
+    matrices.forEach((row, id) => {
+      assert.ok(near[id] >= 0 && near[id] <= D.annual[b][id][1] - row[6]);
+      assert.ok(evergreen[id] >= 0 && evergreen[id] <= row[1]);
     });
   }
 });
 
 require("../data/history.js");
 test("all forest histories conserve area and use nested observation windows", () => {
-  assert.deepEqual(Object.keys(FOREST_HISTORY).sort(), Object.keys(D.pairs).sort());
+  assert.deepEqual(
+    Object.keys(FOREST_HISTORY).sort(),
+    Object.keys(D.pairs).sort(),
+  );
   for (const [key, rows] of Object.entries(FOREST_HISTORY)) {
-    const [start,end] = key.split("-").map(Number);
+    const [start, end] = key.split("-").map(Number);
     for (const counts of Object.values(rows)) {
-      assert.equal(counts.length,33);
+      assert.equal(counts.length, 33);
       assert.equal(counts[0], M.sum(counts.slice(1)));
     }
-    D.pairs[key].forEach((matrix,id)=>{
-      const r=Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[id]]));
-      assert.equal(r.departed, r.returned+r.recent+r.developed+r.openLand+r.wetOrWater);
-      assert.ok(r.departed+r.single<=D.annual[start][id][0]);
-      assert.ok(r.returned+r.recent<=matrix[0]);
-      assert.ok(r.developed<=matrix[1] && r.openLand<=matrix[4]);
-      assert.ok(r.strict<=r.departed && r.strictBack<=r.returned && r.strictBack<=r.strict);
-      assert.ok(r.singleBack<=r.single);
-      assert.ok(r.tenBack<=r.eligible && r.eligible<=r.departed);
-      if(end-start<=10) assert.equal(r.eligible,0);
+    D.pairs[key].forEach((matrix, id) => {
+      const r = Object.fromEntries(
+        Object.entries(rows).map(([k, v]) => [k, v[id]]),
+      );
+      assert.equal(
+        r.departed,
+        r.returned + r.recent + r.developed + r.openLand + r.wetOrWater,
+      );
+      assert.ok(r.departed + r.single <= D.annual[start][id][0]);
+      assert.ok(r.returned + r.recent <= matrix[0]);
+      assert.ok(r.developed <= matrix[1] && r.openLand <= matrix[4]);
+      assert.ok(
+        r.strict <= r.departed &&
+          r.strictBack <= r.returned &&
+          r.strictBack <= r.strict,
+      );
+      assert.ok(r.singleBack <= r.single);
+      assert.ok(r.tenBack <= r.eligible && r.eligible <= r.departed);
+      if (end - start <= 10) assert.equal(r.eligible, 0);
     });
   }
+});
+
+require("../data/woods.js");
+test("all-year forest matches annual histories and woody wetlands stay separate", () => {
+  const h = FOREST_HISTORY["1985-2025"];
+  for (const values of [WOODS.forest, WOODS.wet])
+    assert.equal(values[0], M.sum(values.slice(1)));
+  WOODS.forest.forEach((n, i) => {
+    assert.equal(n, D.annual[1985][i][0] - h.departed[i] - h.single[i]);
+    for (const year of Object.values(D.annual))
+      assert.ok(WOODS.wet[i] <= year[i][3]);
+  });
 });

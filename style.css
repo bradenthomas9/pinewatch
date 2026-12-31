@@ -869,21 +869,281 @@ th button {
   }
 }
 #context {
-  width:100%; font-size:13px; color:#24583f;
-  min-height:40px; border-top:1px solid var(--rule); margin:-6px 0 8px;
+  width: 100%;
+  font-size: 13px;
+  color: #24583f;
+  min-height: 40px;
+  border-top: 1px solid var(--rule);
+  margin: -6px 0 8px;
 }
-.composition h3 {font-size:17px;letter-spacing:-.4px}
-.composition table {font-variant-numeric:tabular-nums;margin:8px 0}
-.composition .note {color:#4a6156;font-size:12px;line-height:1.55}
-.roadStat {display:flex;gap:14px;align-items:center;background:#e2f0df;padding:12px;border-radius:10px;margin:10px 0;font-size:13px}
-.roadStat strong {font-size:24px;letter-spacing:-1px;color:#20563c}
-@media(max-width:450px){.composition h2{font-size:22px}.composition p{font-size:13px}.composition th,.composition td{padding:9px 2px;font-size:11px}}
-#trace {color:#21593f;font-size:13px;min-height:36px;margin-top:-10px;font-weight:800}
-#trace[hidden]{display:none}
-.history .dates{font-size:12px;margin:12px 0}
-.history .segments{display:flex;height:13px;border-radius:5px;overflow:hidden;margin:17px 0 6px}
-.history td i{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:2px}
-.history details{border-block:1px solid var(--rule);margin:14px 0;padding:13px 0;font-size:13px}
-.history summary{cursor:pointer;color:#24583f;font-weight:800}
-.history .roadStat strong{font-size:28px}
-.selectedCounty {background:#e2f0df;font-weight:800}
+.composition h3 {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+.composition table {
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0;
+}
+.composition .note {
+  color: #4a6156;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.roadStat {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #e2f0df;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.roadStat strong {
+  font-size: 24px;
+  letter-spacing: -1px;
+  color: #20563c;
+}
+@media (max-width: 450px) {
+  .composition h2 {
+    font-size: 22px;
+  }
+  .composition p {
+    font-size: 13px;
+  }
+  .composition th,
+  .composition td {
+    padding: 9px 2px;
+    font-size: 11px;
+  }
+}
+#trace {
+  color: #21593f;
+  font-size: 13px;
+  min-height: 36px;
+  margin-top: -10px;
+  font-weight: 800;
+}
+#trace[hidden] {
+  display: none;
+}
+.history .dates {
+  font-size: 12px;
+  margin: 12px 0;
+}
+.history .segments {
+  display: flex;
+  height: 13px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 17px 0 6px;
+}
+.history td i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 2px;
+}
+.history details {
+  border-block: 1px solid var(--rule);
+  margin: 14px 0;
+  padding: 13px 0;
+  font-size: 13px;
+}
+.history summary {
+  cursor: pointer;
+  color: #24583f;
+  font-weight: 800;
+}
+.history .roadStat strong {
+  font-size: 28px;
+}
+.selectedCounty {
+  background: #e2f0df;
+  font-weight: 800;
+}
+body:not(.reading) :is(#eras, #journey, #notebook),
+.reading :is(#modes, #dashboard, #clock, #rank, #export) {
+  display: none;
+}
+#field {
+  color: #ffdb94;
+}
+#eras,
+#journey {
+  display: flex;
+  align-items: center;
+  left: 18px;
+  padding: 5px;
+  z-index: 3;
+}
+#eras {
+  top: 18px;
+}
+#eras button {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+#eras [aria-pressed="true"] {
+  background: #f6e9ce;
+  color: #233b32;
+}
+#journey {
+  bottom: 18px;
+  gap: 4px;
+}
+#journey button {
+  width: 42px;
+  height: 42px;
+  font:
+    26px Georgia,
+    serif;
+  color: #f4ca86;
+}
+#place {
+  font:
+    19px Georgia,
+    serif;
+  min-width: 210px;
+}
+#place option {
+  background: var(--ink);
+}
+.reading #legend {
+  bottom: 78px;
+  left: 18px;
+}
+.reading #scale {
+  bottom: 24px;
+}
+.reading #swipe span {
+  background: #ffd184;
+}
+.reading #swipe {
+  background: #ffd184;
+}
+#notebook {
+  background: #faf6e9;
+  padding: 26px;
+  color: #213d32;
+}
+#backAtlas,
+#openCounty,
+#notebook a {
+  font:
+    700 12px Manrope,
+    sans-serif;
+  color: #315e48;
+}
+#notebook a {
+  display: block;
+  margin: 10px 0;
+}
+.folio {
+  font: var(--mono);
+  text-transform: uppercase;
+  color: #89562c;
+  letter-spacing: 1.3px;
+  margin: 28px 0 8px;
+}
+#notebook h2 {
+  font:
+    normal clamp(30px, 2.6vw, 42px)/1.05 Georgia,
+    serif;
+  margin: 8px 0 18px;
+}
+#notebook p {
+  font:
+    17px/1.5 Georgia,
+    serif;
+  margin: 12px 0;
+}
+#notebook figure {
+  margin: 0;
+}
+#notebook img {
+  width: 100%;
+  display: block;
+  border-radius: 3px;
+}
+#notebook figcaption {
+  font:
+    italic 13px Georgia,
+    serif;
+  margin-top: 5px;
+}
+.memory {
+  margin: 20px 0;
+  padding: 18px 0;
+  border-block: 1px solid #c5c9b2;
+}
+#notebook .caveat,
+#notebook details p {
+  font:
+    500 13px/1.5 Manrope,
+    sans-serif;
+}
+#notebook summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+#notebook footer {
+  font:
+    14px/1.5 Georgia,
+    serif;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-top: 25px;
+}
+#openCounty {
+  font-size: 14px;
+  min-height: 34px;
+}
+@media (max-width: 800px) {
+  body:not(.reading) #about {
+    display: none;
+  }
+  #eras,
+  #journey,
+  .reading #legend {
+    left: 10px;
+  }
+  #eras {
+    top: 10px;
+  }
+  #eras button {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  #journey {
+    bottom: 10px;
+    right: 10px;
+    justify-content: space-between;
+  }
+  #place {
+    font-size: 18px;
+    min-width: 0;
+    flex: 1;
+  }
+  .reading #legend {
+    bottom: 68px;
+  }
+  .reading #map {
+    height: clamp(350px, 49svh, 530px);
+  }
+  #notebook {
+    padding: 14px 20px 32px;
+  }
+  .folio {
+    margin-top: 14px;
+  }
+  #notebook h2 {
+    margin-bottom: 9px;
+  }
+}
+#methodLink {
+  margin: auto;
+}
