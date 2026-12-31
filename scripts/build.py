@@ -15,6 +15,11 @@ GROUPS = [[41, 42, 43], [21, 22, 23, 24], [11], [90, 95], [31, 52, 71, 81, 82]]
 LOOKUP = np.full(256, 255, np.uint8)
 for i, codes in enumerate(GROUPS):
     LOOKUP[codes] = i
+# Split open land into the source classes for the transition list.
+DETAIL_CODES = GROUPS[-1]
+DETAIL = LOOKUP.copy()
+for i, code in enumerate(DETAIL_CODES, start=4):
+    DETAIL[code] = i
 YEARS = range(1985, 2026)
 CITIES = {
     "Tyler": (-95.301, 32.351),
@@ -89,12 +94,12 @@ def build():
         dtype="uint8",
     )
     idx = np.flatnonzero(zones)
-    offsets = (zones.ravel()[idx].astype(np.int32) - 1) * 25
+    county_id = zones.ravel()[idx].astype(np.int32) - 1
 
-    def matrix(a, b):
-        counts = np.bincount(offsets + a * 5 + b, minlength=25 * len(counties)).reshape(
-            -1, 25
-        )
+    def matrix(a, b, width):
+        counts = np.bincount(
+            county_id * width**2 + a * width + b, minlength=width**2 * len(counties)
+        ).reshape(-1, width**2)
         return [counts.sum(axis=0).tolist(), *counts.tolist()]
 
     meta = dict(
@@ -106,6 +111,8 @@ def build():
         groups=GROUPS,
         annual={},
         pairs={},
+        detailedPairs={},
+        detailCodes=DETAIL_CODES,
     )
     frames = {}
     checks = {}
@@ -113,15 +120,20 @@ def build():
         a = read(year)
         checks[year] = hashlib.sha256(a.tobytes()).hexdigest()
         b = LOOKUP[a.ravel()[idx]]
-        counts = np.bincount(offsets // 5 + b, minlength=len(counties) * 5).reshape(
+        counts = np.bincount(county_id * 5 + b, minlength=len(counties) * 5).reshape(
             -1, 5
         )
         meta["annual"][year] = [counts.sum(axis=0).tolist(), *counts.tolist()]
         if year % 5 == 0:
             atlas_image(year, a)
-            for past, base in frames.items():
-                meta["pairs"][f"{past}-{year}"] = matrix(base, b)
-            frames[year] = b
+            detail = DETAIL[a.ravel()[idx]]
+            for past, (base, previous_detail) in frames.items():
+                key = f"{past}-{year}"
+                meta["pairs"][key] = matrix(base, b, 5)
+                meta["detailedPairs"][key] = matrix(
+                    previous_detail, detail, 4 + len(DETAIL_CODES)
+                )
+            frames[year] = (b, detail)
         print(year, meta["annual"][year][0], flush=True)
     assert len(set(checks.values())) == len(YEARS)
     (OUT / "checksums.json").write_text(json.dumps(checks, indent=2) + "\n")

@@ -14,7 +14,7 @@ Montgomery County gained an estimated **161,003 developed acres**, about 29% of 
 | Developed | +551,050 acres | +52.8% |
 | Open water | +17,123 acres | +3.5% |
 
-The forest total combines **1,829,072 acres lost** with **1,014,025 acres gained**. Approximately 355,728 acres classified as forest in 1985 were developed in 2025. Most forest loss ended in the broad “Other” group, which includes pasture, crops, shrubland and grassland. An endpoint comparison cannot distinguish permanent clearing from a harvest and regrowth cycle.
+The forest total combines **1,829,072 acres lost** with **1,014,025 acres gained**. Approximately 355,728 acres classified as forest in 1985 were developed in 2025. Most forest loss ended in the broad “Open land” group, which includes pasture, crops, shrubland and grassland. An endpoint comparison cannot distinguish permanent clearing from a harvest and regrowth cycle.
 
 ## Run locally
 
@@ -54,7 +54,9 @@ The service returns a 3,000 × 5,000 sample grid in CONUS Albers equal area (EPS
 | Developed, including developed open space | 21, 22, 23, 24 |
 | Open water | 11 |
 | Wetlands, including woody wetlands | 90, 95 |
-| Other | 31, 52, 71, 81, 82 |
+| Open land | 31, 52, 71, 81, 82 |
+
+**Explore land transitions** splits open land into barren land (31), shrubland (52), grassland (71), pasture or hay (81) and cropland (82). A second 9 × 9 matrix preserves the original class at both endpoints. Only changes between the five map groups appear in the list. For example, shrubland to forest counts and shrubland to pasture stays within open land. The percentage beside each bar uses all changed acres as the denominator. The annual CSV column for the combined group is now named `open_land_acres`.
 
 For each pair of snapshot years, the 5 × 5 matrix records the starting group by row and ending group by column. The diagonal represents retention. Off-diagonal row sums give gross loss and off-diagonal column sums give gross gain. A cell can change multiple times between endpoints. Water area alone says nothing about storage volume.
 

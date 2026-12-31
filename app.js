@@ -138,7 +138,7 @@ function refresh() {
   $("metrics").innerHTML = themes
     .map(([i, c, w], j) => {
       const s = stats(j);
-      return `<button data-k="${j}" aria-pressed="${k === j}" class="${k === j ? "selected" : ""}" style="--accent:${c};--wash:${w}"><i>${icon(i)}</i><span>${M.names[j]}<strong>${signed(s.delta)} <small>ac</small></strong></span><em>${s.percent === null ? "—" : (s.percent > 0 ? "+" : "") + s.percent.toFixed(1) + "%"}</em></button>`;
+      return `<button data-k="${j}" aria-pressed="${k === j}" class="${k === j ? "selected" : ""}" style="--accent:${c};--wash:${w}"><i>${icon(i)}</i><span>${M.names[j]}<strong>${signed(s.delta)} <small>ac</small></strong></span><em>${s.percent === null ? "—" : (s.percent > 0 ? "+" : "") + s.percent.toFixed(Math.abs(s.percent) && Math.abs(s.percent) < 0.1 ? 2 : 1) + "%"}</em></button>`;
     })
     .join("");
   trend();
@@ -269,23 +269,36 @@ $("about").onclick = () =>
   dialog(`<h2>How Pinewatch measures change</h2>
 <p>Compare Landsat-derived land cover across a fixed selection of 32 East Texas counties. Choose a county or tap the map. The map also shows nearby land for context. Only the selected study area contributes to the figures.</p>
 <h3>Reading the map</h3><p>Land cover shows the end year. Compare reveals both years with a draggable divider. Change highlights where the selected category appeared or disappeared. Select a metric to change the focus. Use the year menus to set either endpoint.</p>
-<h3>What counts as forest?</h3><p>USGS Annual NLCD classes 41, 42 and 43 include deciduous, evergreen and mixed forest. Woody and emergent wetlands (90, 95) are separate. Developed land includes open space through high intensity (21–24). Water is open water (11). Other includes pasture, crops, shrubland, grassland and barren land.</p>
+<h3>What counts as forest?</h3><p>USGS Annual NLCD classes 41, 42 and 43 include deciduous, evergreen and mixed forest. Woody and emergent wetlands (90, 95) are separate. Developed land includes open space through high intensity (21–24). Water is open water (11). Open land includes shrubland, grassland, pasture and hay, crops and barren land. Explore land transitions shows these types separately.</p>
 <h3>Area estimates</h3><p>We sampled the 30 m land-cover product on a common 90 m Albers equal-area grid (EPSG:5070) and assigned each sample by its center to 2023 Census county boundaries. Each sample represents 8,100 m², about 2 acres. Figures are rounded estimates. Maps show every second sample in each direction (180 m) at five-year intervals. Charts and exports include annual observations.</p>
 <h3>Cross-checking the estimates</h3><p>Across 31 counties with comparable boundaries, mean absolute differences from MRLC annual county summaries were under 0.06 percentage points for each category. Orange County uses the full Census footprint here (983 km² versus 905 km² in MRLC summaries). Most of the difference is open water. This affects county and regional totals.</p>
 <h3>Interpreting change</h3><p>Loss and gain compare endpoints. Harvest, regrowth, drought and classification error can all affect results. A forest loss does not establish permanent deforestation, and water area does not measure volume. Intermediate reversals are absent from transition totals. The percentage uses starting area as its denominator.</p>
 <p><a href="https://www.mrlc.gov/viewer/" target="_blank" rel="noopener">MRLC viewer ↗</a> &nbsp; <a href="https://www.usgs.gov/centers/eros/science/annual-nlcd-data-access" target="_blank" rel="noopener">USGS Annual NLCD ↗</a> &nbsp; <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2023.html" target="_blank" rel="noopener">Census ↗</a></p>`);
 $("flows").onclick = () => {
-  const rows = M.transfers(state.a, state.b, state.id),
-    total = M.sum(rows.map((r) => r.area)),
-    area = M.sum(D.annual[state.a][state.id]) * M.acres;
-  dialog(`<h2>${M.zone(state.id)} · ${period()}</h2><p><b>${fmt(total)} acres (${((100 * total) / area).toFixed(1)}%)</b> switched between the five broad land-cover groups. Each changed sample counts once.</p>
- <table><thead><tr><th>From</th><th>To</th><th>Acres</th><th>Share of change</th></tr></thead><tbody>${rows
-   .filter((r) => r.area)
-   .map(
-     (r) =>
-       `<tr><td>${M.names[r.from]}</td><td>${M.names[r.to]}</td><td>${fmt(r.area)}</td><td>${((100 * r.area) / total).toFixed(1)}%</td></tr>`,
-   )
-   .join("")}</tbody></table>`);
+  const { a, b, id } = state;
+  const rows = M.detailedTransfers(a, b, id);
+  const total = M.sum(rows.map((r) => r.area));
+  const area = M.sum(D.annual[a][id]) * M.acres;
+  const share = (n) => (n < 0.05 && n > 0 ? "&lt;0.1%" : n.toFixed(1) + "%");
+  const list = rows
+    .map(({ from, to, area }) => {
+      const pct = (100 * area) / total;
+      return `<li>
+      <div class="route"><span>${M.detailNames[from]}</span><span class="direction" aria-label="to">→</span><span>${M.detailNames[to]}</span></div>
+      <strong>${fmt(area)} ac</strong>
+      <div class="track"><div style="width:${pct}%"></div></div>
+      <span class="fraction">${share(pct)}</span>
+    </li>`;
+    })
+    .join("");
+  dialog(`<section class="transitions">
+    <h2>${M.zone(id)}</h2>
+    <div class="dates">${a} → ${b}</div>
+    <p><strong>${fmt(total)} acres</strong> changed land cover. That’s ${share((100 * total) / area)} of the ${id ? "county" : "study area"}.</p>
+    <div class="flowHeading"><span>${a} → ${b}</span><span>Share of changed acres</span></div>
+    <ol>${list}</ol>
+    <p class="footnote">The map groups shrubland, grassland, pasture and hay, cropland, and barren land as open land. This list names each type. Changes within a map group are excluded. Acreages are rounded.</p>
+  </section>`);
 };
 $("rank").onclick = () => {
   dialog(
@@ -317,7 +330,7 @@ $("rank").onclick = () => {
 };
 $("export").onclick = () => {
   const rows = [
-    "area,fips,year,forest_acres,developed_acres,water_acres,wetlands_acres,other_acres",
+    "area,fips,year,forest_acres,developed_acres,water_acres,wetlands_acres,open_land_acres",
   ];
   for (let y = state.a; y <= state.b; y++)
     D.annual[y].forEach((r, i) => {

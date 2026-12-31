@@ -116,7 +116,7 @@ async function updateMap() {
   const { mode, a, b, k } = state,
     seq = ++version;
   const labels =
-    mode === "change" ? ["Loss", "Gain", "Retained", "Other"] : M.names;
+    mode === "change" ? ["Loss", "Gain", "Retained", "Neither year"] : M.names;
   const chips =
     mode === "change" ? ["#ff8b58", "#9bf3a5", "#406359", "#203935"] : palette;
   $("legend").innerHTML = labels
@@ -375,3 +375,4 @@ new ResizeObserver(resize).observe(canvas);
 resize();
 refresh();
 document.fonts.ready.then(draw);
+if (query.get("view") === "transitions") $("flows").click();

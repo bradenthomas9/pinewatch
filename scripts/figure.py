@@ -12,7 +12,7 @@ palette = {
     "Developed": ("#f49966", [21, 22, 23, 24]),
     "Open water": ("#54a3cf", [11]),
     "Wetlands": ("#369287", [90, 95]),
-    "Other": ("#b8b778", [31, 52, 71, 81, 82]),
+    "Open land": ("#b8b778", [31, 52, 71, 81, 82]),
 }
 colors = np.zeros((256, 3), dtype=np.uint8)
 for color, codes in palette.values():

@@ -1,7 +1,18 @@
 // Calculations use unrounded sample counts. Only the presentation layer rounds.
 function createModel(data) {
   const acres = data.step ** 2 / 4046.8564224;
-  const names = ["Forest", "Developed", "Open water", "Wetlands", "Other"];
+  const names = ["Forest", "Developed", "Open water", "Wetlands", "Open land"];
+  const openTypes = {
+    31: "Barren land",
+    52: "Shrubland",
+    71: "Grassland",
+    81: "Pasture / hay",
+    82: "Cropland",
+  };
+  const detailNames = [
+    ...names.slice(0, 4),
+    ...data.detailCodes.map((code) => openTypes[code]),
+  ];
   const years = Object.keys(data.annual)
     .map(Number)
     .filter((y) => y % 5 === 0);
@@ -30,6 +41,30 @@ function createModel(data) {
       .filter((d) => d.from !== d.to)
       .sort((x, y) => y.area - x.area);
   }
-  return { acres, names, years, sum, zone, value, summary, transfers };
+  // Keep the headline definition stable. Transfers within the open-land
+  // family do not count toward changes between the five map categories.
+  function detailedTransfers(a, b, id) {
+    const width = detailNames.length;
+    return data.detailedPairs[a + "-" + b][id]
+      .map((count, index) => ({
+        from: Math.floor(index / width),
+        to: index % width,
+        area: count * acres,
+      }))
+      .filter((r) => r.area > 0 && Math.min(4, r.from) !== Math.min(4, r.to))
+      .sort((x, y) => y.area - x.area);
+  }
+  return {
+    acres,
+    names,
+    detailNames,
+    years,
+    sum,
+    zone,
+    value,
+    summary,
+    transfers,
+    detailedTransfers,
+  };
 }
 if (typeof module !== "undefined") module.exports = createModel;

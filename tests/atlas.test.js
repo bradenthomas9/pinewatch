@@ -75,3 +75,46 @@ test("Orange coverage difference is stable and concentrated in open water", () =
     assert.ok(water > diff * 0.85 && water < diff * 1.05);
   }
 });
+test("all detailed classes roll up to the five map groups without changing totals", () => {
+  assert.deepEqual(D.detailCodes, [31, 52, 71, 81, 82]);
+  for (const [key, regions] of Object.entries(D.pairs)) {
+    const [a, b] = key.split("-").map(Number);
+    regions.forEach((broad, id) => {
+      const detail = D.detailedPairs[key][id],
+        folded = Array(25).fill(0);
+      assert.equal(detail.length, 81);
+      detail.forEach((n, i) => {
+        folded[Math.min(4, Math.floor(i / 9)) * 5 + Math.min(4, i % 9)] += n;
+      });
+      assert.deepEqual(folded, broad);
+      const sum = (rows) => M.sum(rows.map((r) => r.area));
+      assert.ok(
+        Math.abs(
+          sum(M.detailedTransfers(a, b, id)) - sum(M.transfers(a, b, id)),
+        ) < 1e-6,
+      );
+    });
+  }
+});
+test("Nacogdoches, 2020–2025, identifies the leading transitions and preserves changed acres", () => {
+  const rows = M.detailedTransfers(
+    2020,
+    2025,
+    D.counties.findIndex((c) => c.fips === "48347") + 1,
+  );
+  assert.equal(Math.round(M.sum(rows.map((r) => r.area))), 65551);
+  assert.deepEqual(
+    rows
+      .slice(0, 3)
+      .map((r) => [
+        M.detailNames[r.from],
+        M.detailNames[r.to],
+        Math.round(r.area),
+      ]),
+    [
+      ["Shrubland", "Forest", 27307],
+      ["Forest", "Grassland", 19753],
+      ["Forest", "Shrubland", 8210],
+    ],
+  );
+});
