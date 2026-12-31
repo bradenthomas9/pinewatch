@@ -164,6 +164,11 @@ function refresh() {
           ((100 * focal.area) / gained).toFixed(1) +
           "% of newly developed area."
         : "No new developed area was detected.";
+  $("trace").hidden = k !== 0;
+  if (k === 0) {
+    const back = FOREST_HISTORY[a + "-" + b].returned[id];
+    $("insight").textContent = fmt(back * M.acres) + " acres mapped as forest in " + a + " left the forest class for at least two consecutive years and mapped as forest again in both " + (b-1) + " and " + b + ".";
+  }
   if (D.counties[id - 1]?.fips === "48361")
     $("insight").textContent +=
       " Orange County includes more open water in the Census boundary than in the MRLC county summary.";
@@ -387,4 +392,52 @@ $("context").onclick = () => {
     ${gain ? `<p>Of the <b>${fmt(gain)} newly developed acres</b>, ${fmt(evergreen)} were evergreen forest in ${a}.</p>
     <div class="roadStat"><strong>${pct(near,gain)}</strong> <span>of new development was within 500 m of a road mapped in ${a}.</span></div>` : "<p>No newly developed acres were detected.</p>"}
     <p class="note">Newly developed acres count gains before subtracting losses. Distance uses straight lines to sampled <a href="https://www.mrlc.gov/data/type/impervious-descriptor" target="_blank" rel="noopener">USGS road pixels</a>. The 90 m grid can miss narrow roads. Proximity alone cannot establish access or explain why development occurred.</p></section>`);
+};
+
+$("trace").onclick = () => {
+  const {a,b,id} = state;
+  const r = Object.fromEntries(Object.entries(FOREST_HISTORY[a+"-"+b]).map(([key,values])=>[key, values[id]]));
+  const acres = n => fmt(n*M.acres);
+  const share = (v,n=r.departed) => n ? (100*v/n).toFixed(1)+"%" : "—";
+  const outcomes = [
+    ["Forest in both final years",r.returned,"#27704b"],
+    ["Newly back in "+b+"¹",r.recent,"#98b773"],
+    ["Open land",r.openLand,"#bba864"],
+    ["Developed",r.developed,"#b8603f"],
+    ["Water or wetlands",r.wetOrWater,"#337d95"],
+  ];
+  const bars = outcomes.map(([,n,c])=>`<span style="background:${c};flex:${n}"></span>`).join("");
+  const rows = outcomes.map(([label,n,c])=>`<tr><td><i style="background:${c}"></i>${label}</td><td>${acres(n)}</td><td>${share(n)}</td></tr>`).join("");
+  const comparison = r.eligible ? D.counties.map((county,i)=>{
+    const data = FOREST_HISTORY[a+"-"+b];
+    const n = data.eligible[i+1], back = data.tenBack[i+1];
+    return {name:county.name,n,back,rate:n ? back/n : -1,id:i+1};
+  }).filter(c=>c.n).sort((x,y)=>y.rate-x.rate).map(c=>
+    `<tr class="${id===c.id?"selectedCounty":""}"><td>${c.name}</td><td>${acres(c.n)}</td><td>${acres(c.back)}</td><td>${share(c.back,c.n)}</td></tr>`
+  ).join("") : "";
+  const directory = comparison ? `<details><summary>Compare ten-year returns by county</summary>
+    <p>Eligible acres had at least ten years of observations after the first qualifying loss. Back means forest in years nine and ten.</p>
+    <table><thead><tr><th>County</th><th>Eligible ac</th><th>Back ac</th><th>Back %</th></tr></thead><tbody>${comparison}</tbody></table></details>` : "";
+  const ten = r.eligible ? `<h3>Ten years after loss</h3>
+    <p>Of ${acres(r.eligible)} acres first lost by ${b-10}, <b>${share(r.tenBack,r.eligible)}</b> mapped as forest in both years nine and ten after loss. Later losses have less follow-up and are excluded.</p>` :
+    '<p class="note">Choose a period of at least 15 years for the ten-year follow-up.</p>';
+  dialog(`<section class="composition history">
+    <div class="dates">${M.zone(id)} · ${a} → ${b}</div>
+    <h2>Did the forest come back?</h2>
+    <p>Of land mapped as forest in ${a}, <b>${acres(r.departed)} acres</b> spent at least two consecutive years outside the forest class.</p>
+    <div class="roadStat"><strong>${share(r.returned)}</strong><span>of those acres were forest again in both ${b-1} and ${b}.</span></div>
+    <div class="segments" aria-hidden="true">${bars}</div>
+    <table><thead><tr><th>Cover in ${b}</th><th>Acres</th><th>Share</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">¹ Forest in ${b} but absent in ${b-1}. Each location counts once, even if it changed repeatedly.</p>
+    ${ten}
+    ${directory}
+    <details><summary>How much does the definition matter?</summary>
+    <p>Requiring longer absences filters out brief changes. Here’s how the same final two-year return test compares.</p>
+    <table><thead><tr><th>Minimum absence</th><th>Acres</th><th>Back</th></tr></thead><tbody>
+    <tr><td>1 year</td><td>${acres(r.departed+r.single)}</td><td>${share(r.returned+r.singleBack,r.departed+r.single)}</td></tr>
+    <tr><td>2 years</td><td>${acres(r.departed)}</td><td>${share(r.returned)}</td></tr>
+    <tr><td>3 years</td><td>${acres(r.strict)}</td><td>${share(r.strictBack,r.strict)}</td></tr>
+    </tbody></table></details>
+    <p class="note">Annual USGS satellite classifications track cover at the same sample locations. They cannot tell us whether a change was logging, storm damage or classification error, or whether the original ecosystem recovered.</p>
+  </section>`);
 };

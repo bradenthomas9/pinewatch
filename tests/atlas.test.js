@@ -138,3 +138,26 @@ test("road proximity and evergreen conversions are subsets of gross development"
     });
   }
 });
+
+require("../data/history.js");
+test("all forest histories conserve area and use nested observation windows", () => {
+  assert.deepEqual(Object.keys(FOREST_HISTORY).sort(), Object.keys(D.pairs).sort());
+  for (const [key, rows] of Object.entries(FOREST_HISTORY)) {
+    const [start,end] = key.split("-").map(Number);
+    for (const counts of Object.values(rows)) {
+      assert.equal(counts.length,33);
+      assert.equal(counts[0], M.sum(counts.slice(1)));
+    }
+    D.pairs[key].forEach((matrix,id)=>{
+      const r=Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[id]]));
+      assert.equal(r.departed, r.returned+r.recent+r.developed+r.openLand+r.wetOrWater);
+      assert.ok(r.departed+r.single<=D.annual[start][id][0]);
+      assert.ok(r.returned+r.recent<=matrix[0]);
+      assert.ok(r.developed<=matrix[1] && r.openLand<=matrix[4]);
+      assert.ok(r.strict<=r.departed && r.strictBack<=r.returned && r.strictBack<=r.strict);
+      assert.ok(r.singleBack<=r.single);
+      assert.ok(r.tenBack<=r.eligible && r.eligible<=r.departed);
+      if(end-start<=10) assert.equal(r.eligible,0);
+    });
+  }
+});

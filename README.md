@@ -75,6 +75,7 @@ python -m pip install -r requirements.txt
 python scripts/fetch.py
 python scripts/build.py
 python scripts/context.py
+python scripts/history.py
 python scripts/fetch_county_histograms.py
 node --test
 ```
@@ -90,3 +91,13 @@ Select **Forest mix & road proximity** to compare the share of forest in evergre
 For each pair of dates, the panel counts gains into developed classes 21–24 and measures the fraction within 500 m of a road mapped at the earlier endpoint. The [Annual NLCD Impervious Descriptor](https://www.mrlc.gov/data/type/impervious-descriptor) supplies road class 1. Distances are Euclidean between 90 m sample centers across county lines. Narrow roads may be missed. This metric does not measure routing, legal access, or causation. Evergreen conversions and road proximity can overlap.
 
 Run `python scripts/context.py` after building the atlas to regenerate `data/context.js`. This downloads eight additional descriptor layers and verifies the land-cover inputs against the atlas checksums before aggregating.
+
+## Did the forest return?
+
+Choose Forest and select **Trace forest history**. The panel follows the same grid locations through every annual map between the selected endpoints. It counts only locations classified as forest at the beginning. A loss requires at least two consecutive years outside the forest group. Each site enters the analysis once, starting in the first year of its first qualifying absence.
+
+The endpoint measure counts those sites mapped as forest in both final years. It can include repeated losses. A separate ten-year measure selects only sites with ten years of follow-up after the first loss and checks for forest in years nine and ten. A location can pass this test and later leave the forest class again. The county comparison uses each county’s eligible area as its denominator. The one- and three-year alternatives change the minimum absence for the endpoint analysis only.
+
+Across the 32 counties from 1985 to 2025, an estimated 3.84 million acres met the two-year absence rule. Of these, 51.8% mapped as forest in both 2024 and 2025. Those acres disappear from a comparison of endpoints alone. Maps cannot establish harvest, disturbance cause, permanent deforestation or ecological recovery. Adjacent annual classifications can have correlated errors. These sensitivity checks are not confidence intervals.
+
+After downloading all 41 years, run `python scripts/history.py` to rebuild the histories. Input arrays must match the atlas checksums. Run `PYTHONPATH=scripts python -m unittest discover -s tests` for synthetic histories and `node --test` for the aggregate checks.
