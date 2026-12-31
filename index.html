@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#112e29" />
+    <title>Pinewatch · East Texas land change</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="pine.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="pine.svg" alt="" />Pinewatch</div>
+      <span class="tag">East Texas land observatory</span>
+      <nav>
+        <button id="rank"><i data-i="rank"></i>Counties</button
+        ><button id="about"><i data-i="info"></i>Methods</button
+        ><button id="export" aria-label="Download annual data as CSV">
+          <i data-i="download"></i><span>Export CSV</span>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section id="map" aria-label="Land cover map">
+        <canvas
+          id="surface"
+          tabindex="0"
+          aria-label="Select a county by tapping the map or using the county menu. Pan with arrow keys, zoom with plus and minus."
+        ></canvas>
+        <div id="modes" class="glass">
+          <button data-mode="cover" class="on">
+            <i data-i="layers"></i>Land cover</button
+          ><button data-mode="split"><i data-i="split"></i>Compare</button
+          ><button data-mode="change"><i data-i="change"></i>Change</button>
+        </div>
+        <div id="controls" class="glass">
+          <button id="zoomIn" aria-label="Zoom in">+</button
+          ><button id="zoomOut" aria-label="Zoom out">−</button
+          ><button
+            id="fit"
+            aria-label="Fit selected area"
+            title="Fit selected area"
+          >
+            <i data-i="fit"></i>
+          </button>
+        </div>
+        <div id="swipe" hidden>
+          <b></b><span>‹ ›</span><b></b
+          ><input
+            type="range"
+            min="5"
+            max="95"
+            value="50"
+            aria-label="Comparison divider"
+          />
+        </div>
+        <div id="tip" hidden></div>
+        <div id="loading" role="status">Reading satellite data…</div>
+        <div id="legend" class="glass"></div>
+        <div id="scale"></div>
+        <div id="clock" class="glass">
+          <div class="clockTop">
+            <button id="play" aria-label="Play through years"></button>
+            <div>
+              <small>FROM</small
+              ><select id="start" aria-label="Baseline year"></select
+              ><span>→</span><small>TO</small
+              ><select id="end" aria-label="Comparison year"></select>
+            </div>
+            <span class="source">LANDSAT &nbsp; / &nbsp; USGS ANNUAL NLCD</span>
+          </div>
+          <div id="ticks"></div>
+        </div>
+      </section>
+      <aside>
+        <div class="overline">
+          <span>Study area</span
+          ><button id="reset">Reset view <i data-i="reset"></i></button>
+        </div>
+        <div class="location">
+          <select id="county" aria-label="Study area"></select
+          ><i data-i="down"></i>
+        </div>
+        <div id="area"></div>
+        <div class="section">
+          <div class="overline">
+            <span>Net change</span><span class="period"></span>
+          </div>
+          <div id="metrics"></div>
+        </div>
+        <div class="section trend">
+          <div class="overline">
+            <span id="chartTitle"></span><span>Acres</span>
+          </div>
+          <div id="chart"></div>
+          <div id="changes"></div>
+        </div>
+        <button id="flows">
+          Explore land transitions<i data-i="arrow"></i>
+        </button>
+        <p id="insight"></p>
+        <footer>USGS Annual NLCD &nbsp;·&nbsp; 90 m sample grid</footer>
+      </aside>
+    </main>
+    <dialog id="modal">
+      <div class="modalHead">
+        <div class="overline">Pinewatch &nbsp; / &nbsp; East Texas</div>
+        <button aria-label="Close" id="close">×</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <script src="data/atlas.js"></script>
+    <script src="model.js"></script>
+    <script src="app.js"></script>
+    <script src="map.js"></script>
+  </body>
+</html>
