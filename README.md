@@ -28,7 +28,7 @@ python -m http.server 8080 --bind 127.0.0.1
 
 Open [Pinewatch](http://127.0.0.1:8080/) or [jump to Montgomery County](http://127.0.0.1:8080/?a=1985&b=2025&county=48339&mode=change&k=1). Serve over HTTP so the browser can read raster pixels. For static hosting, serve the repository root or copy the HTML, CSS, root JavaScript files, pine.svg, data and fonts together.
 
-Use the year menus to choose endpoints. **Land cover** displays the end year. **Compare** reveals both snapshots. **Change** highlights loss, gain and retention in the selected class. The map starts near Lufkin and Nacogdoches. Use the fit button to see the full study area. Pan and zoom only affect the view. The area selector controls the statistics. CSV export includes every year in the selected interval and all five cover groups.
+Drag the timeline or play through all 41 annual observations. Choose any two years from 1985 through 2025. Forest history and road proximity remain available for pairs of five-year milestones. **Land cover** displays the end year. **Compare** reveals both snapshots. **Change** highlights loss, gain and retention in the selected class. The map starts near Lufkin and Nacogdoches. Use the fit button to see the full study area. Pan and zoom only affect the view. The area selector controls the statistics. CSV export includes every year in the selected interval and all five cover groups.
 
 ## Engineering
 
@@ -46,7 +46,7 @@ The browser requests only the displayed dates. All county cross-tabulations are 
 
 The [USGS Annual NLCD](https://www.usgs.gov/centers/eros/science/annual-nlcd-data-access) is a Landsat-derived classification. Pinewatch uses the MRLC **Land-Cover-Native_conus_year_data** service. The [study list](scripts/study.py) defines this project's regional footprint. It is a selection of East Texas counties, not an official ecoregion boundary. Nearby land is included as map context.
 
-The service returns a 3,000 × 5,000 sample grid in CONUS Albers equal area (EPSG:5070). Its 90 m spacing samples the 30 m product. Assignments use cell centers and [2023 Census cartographic boundaries](geography/README.md). Each cell represents 8,100 m². The nine grayscale PNGs encode class IDs at 180 m spacing for display only. Treat acreages as estimates. Small features, mixed pixels, seasonal water and classification changes affect results.
+The service returns a 3,000 × 5,000 sample grid in CONUS Albers equal area (EPSG:5070). Its 90 m spacing samples the 30 m product. Assignments use cell centers and [2023 Census cartographic boundaries](geography/README.md). Each cell represents 8,100 m². The map samples at 180 m for overviews and renders the full 90 m grid as you zoom in. The annual files in data/annual store two class indices per byte. Each five-year checkpoint is independent. Other files encode the exact differences from the preceding year using XOR. The browser decompresses gzip with DecompressionStream. Treat acreages as estimates. Small features, mixed pixels, seasonal water and classification changes affect results.
 
 | Group | NLCD classes |
 | --- | --- |
@@ -62,7 +62,7 @@ For each pair of snapshot years, the 5 × 5 matrix records the starting group by
 
 ## Verification and reproducibility
 
-Run `node --test` with Node.js 22 or later. Tests reconcile 1,188 transition matrices, check that county totals sum to the regional series, and compare county percentages with 1,312 [MRLC Viewer](https://www.mrlc.gov/viewer/) county-year histograms. This validates aggregation against the same underlying product. It does not measure real-world classification accuracy.
+Run `node --test` with Node.js 22 or later. Tests verify all 41 compressed grids, reconcile 27,060 county and regional comparisons, check that county totals sum to the regional series, and compare county percentages with 1,312 [MRLC Viewer](https://www.mrlc.gov/viewer/) county-year histograms. This validates aggregation against the same underlying product. It does not measure real-world classification accuracy.
 
 For 31 comparable counties, mean absolute differences in area share range from 0.026 to 0.051 percentage points by group. **Orange County** has a 983 km² Census footprint versus about 905 km² in the reference. The separate Orange test verifies that most of this difference is open water across all 41 years. Pinewatch consistently uses the Census footprint, including for regional totals.
 
@@ -74,6 +74,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python scripts/fetch.py
 python scripts/build.py
+python scripts/annual.py
 python scripts/context.py
 python scripts/history.py
 python scripts/woods.py
@@ -112,3 +113,4 @@ Open **Field notes** for seven short readings across East Texas. The atlas keeps
 - **Lasting woods** uses two mutually exclusive masks. Forest covers samples always in classes 41–43, allowing changes among those classes. Woody wetland covers samples always in class 90. A switch between those groups fails both tests. Pale blue is 2025 water. The unmarked background includes all remaining locations. Run `python scripts/woods.py` after fetching all 41 annual rasters. The display uses 180 m spacing and county figures use 90 m samples. Continuous classification cannot establish stand age, absence of logging or old-growth status.
 
 Photograph of the Kirby Nature Trail cypress slough by Scott Sharaga, [National Park Service, Big Thicket National Preserve](https://www.nps.gov/bith/planyourvisit/turkey-creek-unit.htm). Historical and ecological sources are linked from the individual notes. The [Forest Service's Boykin Springs account](https://www.fs.usda.gov/sites/nfs/files/r08/texas/publication/FEIS%20%28Appendix%20F%2C%20Page%2016%20thru%20End%29.pdf#page=16) is a dated description, not a surveyed boundary of the remaining old growth.
+

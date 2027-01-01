@@ -40,8 +40,8 @@ const themes = [
 const state = { a: 1985, b: 2025, id: 0, k: 0, mode: "cover", split: 0.5 };
 const query = new URLSearchParams(location.search);
 for (const key of ["a", "b"])
-  if (M.years.includes(+query.get(key))) state[key] = +query.get(key);
-if (state.a >= state.b) {
+  if (M.allYears.includes(+query.get(key))) state[key] = +query.get(key);
+if (state.a > state.b || (state.a === state.b && state.a !== 1985)) {
   state.a = 1985;
   state.b = 2025;
 }
@@ -60,7 +60,7 @@ $("county").innerHTML = Array.from(
   (_, id) => `<option value="${id}">${M.zone(id)}</option>`,
 ).join("");
 function period() {
-  return state.a + " – " + state.b;
+  return state.a === state.b ? String(state.b) : state.a + " – " + state.b;
 }
 function stats(k, id = state.id) {
   return M.summary(state.a, state.b, id, k);
@@ -78,9 +78,9 @@ function trend() {
   $("chartTitle").textContent = M.names[k] + " area";
   $("chart").innerHTML =
     `<svg viewBox="0 0 310 121" role="img" aria-label="Annual ${M.names[k]} area from ${fmt(v[0])} to ${fmt(v.at(-1))} acres"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".25"/><stop offset="1" stop-color="${color}" stop-opacity=".02"/></linearGradient></defs>
- ${[lo, (hi + lo) / 2, hi].map((n) => `<path d="M57 ${y(n)}H302" stroke="#ccd6cb" stroke-dasharray="3 3"/><text x="49" text-anchor="end" y="${y(n) + 3}">${compact(n)}</text>`).join("")}
+ ${Array.from(new Set([lo, (hi + lo) / 2, hi])).map((n) => `<path d="M57 ${y(n)}H302" stroke="#ccd6cb" stroke-dasharray="3 3"/><text x="49" text-anchor="end" y="${y(n) + 3}">${compact(n)}</text>`).join("")}
  <polygon points="57,96 ${points} 302,96" fill="url(#fill)"/><polyline points="${points}" stroke="${color}" stroke-width="2" stroke-linejoin="round" fill="none"/>
- ${[0, Math.floor((b - a) / 2), b - a].map((i) => `<text x="${x(i)}" text-anchor="${i === 0 ? "start" : i === b - a ? "end" : "middle"}" y="115">${a + i}</text>`).join("")}
+ ${(b-a === 1 ? [0, 1] : [0, Math.floor((b - a) / 2), b - a]).map((i) => `<text x="${x(i)}" text-anchor="${i === 0 ? "start" : i === b - a ? "end" : "middle"}" y="115">${a + i}</text>`).join("")}
  <circle cx="302" cy="${y(v.at(-1))}" r="4" fill="${color}" stroke="white"/><path id="cursor" stroke="${color}"/></svg><output hidden></output>`;
   const output = $("chart").querySelector("output");
   $("chart").onpointermove = (e) => {
@@ -110,6 +110,9 @@ function trend() {
     )
     .join("");
 }
+$("ticks").innerHTML = M.years
+  .map((y) => `<button aria-label="Show ${y}">${y}</button>`)
+  .join("");
 function refresh() {
   const { a, b, k, id, mode } = state;
   $("county").value = id;
@@ -118,31 +121,38 @@ function refresh() {
     "  ·  " +
     fmt(M.sum(D.annual[a][id]) * M.acres) +
     " acres";
-  $("start").innerHTML = options(
-    M.years.filter((y) => y < b),
-    a,
-  );
-  $("end").innerHTML = options(
-    M.years.filter((y) => y > a),
-    b,
-  );
+  const single = a === b;
+  const pair = a + "-" + b;
+  $("start").innerHTML = options(M.allYears.filter(y => y < b || y === 1985), a);
+  $("end").innerHTML = options(M.allYears.filter(y => y > a || (y === 1985 && a === 1985)), b);
+  $("start").disabled = single;
+  $("scrub").value = b;
+  $("metricLabel").textContent = single ? "Land cover" : "Net change";
   document.querySelector(".period").textContent = period();
-  $("ticks").innerHTML = M.years
-    .map(
-      (y) =>
-        `<button aria-label="Set ${y <= a ? "baseline" : "end year"} to ${y}" class="${y >= a && y <= b ? "active" : ""} ${y === a || y === b ? "edge" : ""}">${y}</button>`,
-    )
-    .join("");
+  for (const el of $("ticks").children) {
+    const year = +el.textContent;
+    el.classList.toggle("active", year >= a && year <= b);
+    el.classList.toggle("edge", year === a || year === b);
+    el.setAttribute("aria-pressed", String(year === b));
+  }
   for (const key of ["a", "b"])
-    $("ticks").style.setProperty("--" + key, (state[key] - 1985) * 2.5 + "%");
+    $("timeline").style.setProperty("--" + key, (state[key] - 1985) * 2.5 + "%");
   $("metrics").innerHTML = themes
     .map(([i, c, w], j) => {
       const s = stats(j);
-      return `<button data-k="${j}" aria-pressed="${k === j}" class="${k === j ? "selected" : ""}" style="--accent:${c};--wash:${w}"><i>${icon(i)}</i><span>${M.names[j]}<strong>${signed(s.delta)} <small>ac</small></strong></span><em>${s.percent === null ? "—" : (s.percent > 0 ? "+" : "") + s.percent.toFixed(Math.abs(s.percent) && Math.abs(s.percent) < 0.1 ? 2 : 1) + "%"}</em></button>`;
+      const amount = single ? fmt(s.to) : signed(s.delta);
+      const percent = single ? 100 * s.to / (M.sum(D.annual[b][id]) * M.acres) : s.percent;
+      const badge = percent === null ? "—" : (!single && percent > 0 ? "+" : "") +
+        percent.toFixed(percent && Math.abs(percent) < 0.1 ? 2 : 1) + "%";
+      return `<button data-k="${j}" aria-pressed="${k === j}" class="${k === j ? "selected" : ""}" style="--accent:${c};--wash:${w}"><i>${icon(i)}</i><span>${M.names[j]}<strong>${amount} <small>ac</small></strong></span><em>${badge}</em></button>`;
     })
     .join("");
-  trend();
-  const flows = M.transfers(a, b, id);
+  document.querySelector(".trend").hidden = single;
+  $("flows").hidden = single;
+  $("context").hidden = !window.CONTEXT.pairs[pair];
+  $("trace").hidden = k !== 0 || !FOREST_HISTORY[pair];
+  if (!single) trend();
+  const flows = single ? [] : M.transfers(a, b, id);
   const focal = flows.find((r) => r.from === 0 && r.to === 1);
   const gained = stats(1).gained;
   const water = flows.find((r) => r.to === 2);
@@ -159,13 +169,19 @@ function refresh() {
           "."
         : "No new open water was detected."
       : gained
-        ? fmt(focal.area) +
+        ? fmt(focal?.area ?? 0) +
           " acres went from forest to developed land, accounting for " +
-          ((100 * focal.area) / gained).toFixed(1) +
+          ((100 * (focal?.area ?? 0)) / gained).toFixed(1) +
           "% of newly developed area."
         : "No new developed area was detected.";
-  $("trace").hidden = k !== 0;
-  if (k === 0) {
+  if (single) {
+    $("insight").textContent = "1985 is the first annual map. Move the timeline forward to measure change.";
+  } else if (k === 0 && !FOREST_HISTORY[pair]) {
+    const forest = stats(0);
+    $("insight").textContent = fmt(forest.lost) + " acres mapped as forest in " + a +
+      " were outside that class in " + b + ". Another " + fmt(forest.gained) +
+      " acres changed to forest.";
+  } else if (k === 0) {
     const back = FOREST_HISTORY[a + "-" + b].returned[id];
     $("insight").textContent = fmt(back * M.acres) + " acres mapped as forest in " + a + " left the forest class for at least two consecutive years and mapped as forest again in both " + (b-1) + " and " + b + ".";
   }
@@ -173,8 +189,10 @@ function refresh() {
     $("insight").textContent +=
       " Orange County includes more open water in the Census boundary than in the MRLC county summary.";
   document.querySelectorAll("[data-mode]").forEach((el) => {
-    el.classList.toggle("on", el.dataset.mode === mode);
-    el.setAttribute("aria-pressed", el.dataset.mode === mode);
+    const active = el.dataset.mode === (single ? "cover" : mode);
+    el.disabled = single && el.dataset.mode !== "cover";
+    el.classList.toggle("on", active);
+    el.setAttribute("aria-pressed", active);
   });
   if (location.protocol.startsWith("http"))
     history.replaceState(
@@ -189,27 +207,33 @@ function refresh() {
           ...(id ? { county: D.counties[id - 1].fips } : {}),
         }),
     );
-  updateMap();
+  return updateMap();
 }
-let timer;
+// Wait until each observation is ready. A paused or superseded run must
+// never restart when a slow download completes.
+let playback, scrubTimer;
 function stop() {
-  clearInterval(timer);
-  timer = null;
+  clearTimeout(scrubTimer);
+  clearTimeout(playback?.timer);
+  playback = null;
   $("play").innerHTML = "<i>" + icon("play") + "</i>";
   $("play").setAttribute("aria-label", "Play through years");
 }
 stop();
 $("play").onclick = () => {
-  if (timer) return stop();
-  const advance = () => {
-    state.b = state.b === 2025 ? state.a + 5 : state.b + 5;
-    refresh();
-    if (state.b === 2025) stop();
-  };
-  if (state.a === 2020) state.a = 1985;
-  timer = setInterval(advance, 1600);
+  if (playback) return stop();
+  clearTimeout(scrubTimer);
+  const run = {};
+  playback = run;
   $("play").innerHTML = "<i>" + icon("pause") + "</i>";
   $("play").setAttribute("aria-label", "Pause");
+  async function advance() {
+    state.b = state.b === 2025 ? (state.a === 1985 ? 1985 : state.a + 1) : state.b + 1;
+    const ready = await refresh();
+    if (run !== playback) return;
+    if (!ready || state.b === 2025) return stop();
+    run.timer = setTimeout(advance, 850);
+  }
   advance();
 };
 for (const [key, id] of [
@@ -221,17 +245,31 @@ for (const [key, id] of [
     state[key] = +e.target.value;
     refresh();
   };
+// Keep dragging responsive and avoid fetching every year crossed by a quick swipe.
+function showYear(year) {
+  stop();
+  if (year <= state.a) state.a = 1985;
+  state.b = year;
+  refresh();
+}
+$("scrub").onpointerdown = stop;
+$("scrub").oninput = (event) => {
+  stop();
+  const year = +event.target.value;
+  $("timeline").style.setProperty("--b", (year - 1985) * 2.5 + "%");
+  scrubTimer = setTimeout(() => showYear(year), 85);
+};
+$("scrub").onchange = (event) => {
+  clearTimeout(scrubTimer);
+  if (+event.target.value !== state.b) showYear(+event.target.value);
+};
 $("ticks").onclick = (e) => {
-  if (e.target.tagName === "BUTTON") {
-    stop();
-    const year = +e.target.textContent;
-    state[year <= state.a ? "a" : "b"] = year;
-    refresh();
-  }
+  if (e.target.tagName === "BUTTON") showYear(+e.target.textContent);
 };
 $("metrics").onclick = (e) => {
   const btn = e.target.closest("button");
   if (btn) {
+    stop();
     state.k = +btn.dataset.k;
     refresh();
     $("metrics").children[state.k].focus({ preventScroll: true });
@@ -240,11 +278,13 @@ $("metrics").onclick = (e) => {
 $("modes").onclick = (e) => {
   const btn = e.target.closest("button");
   if (btn) {
+    stop();
     state.mode = btn.dataset.mode;
     refresh();
   }
 };
 function selectCounty(id) {
+  stop();
   state.id = id;
   fitView();
   refresh();
@@ -273,14 +313,15 @@ $("close").onclick = () => $("modal").close();
 $("about").onclick = () =>
   dialog(`<h2>How Pinewatch measures change</h2>
 <p>Compare Landsat-derived land cover across a fixed selection of 32 East Texas counties. Choose a county or tap the map. The map also shows nearby land for context. Only the selected study area contributes to the figures.</p>
-<h3>Reading the map</h3><p>Land cover shows the end year. Compare reveals both years with a draggable divider. Change highlights where the selected category appeared or disappeared. Select a metric to change the focus. Use the year menus to set either endpoint.</p>
+<h3>Reading the map</h3><p>Land cover shows the end year. Compare reveals both years with a draggable divider. Change highlights where the selected category appeared or disappeared. Select a metric to change the focus. Drag the timeline or tap a year to set the end year. Choose the starting year in From. Moving to or before the starting year resets From to 1985.</p>
 <h3>What counts as forest?</h3><p>USGS Annual NLCD classes 41, 42 and 43 include deciduous, evergreen and mixed forest. Woody and emergent wetlands (90, 95) are separate. Developed land includes open space through high intensity (21–24). Water is open water (11). Open land includes shrubland, grassland, pasture and hay, crops and barren land. Explore land transitions shows these types separately.</p>
-<h3>Area estimates</h3><p>We sampled the 30 m land-cover product on a common 90 m Albers equal-area grid (EPSG:5070) and assigned each sample by its center to 2023 Census county boundaries. Each sample represents 8,100 m², about 2 acres. Figures are rounded estimates. Maps show every second sample in each direction (180 m) at five-year intervals. Charts and exports include annual observations.</p>
+<h3>Area estimates</h3><p>We sampled the 30 m land-cover product on a common 90 m Albers equal-area grid (EPSG:5070) and assigned each sample by its center to 2023 Census county boundaries. Each sample represents 8,100 m², about 2 acres. Figures are rounded estimates. The atlas shows annual maps from 1985 through 2025 at up to 90 m detail. Forest history and road proximity are available when both years are five-year marks.</p>
 <h3>Cross-checking the estimates</h3><p>Across 31 counties with comparable boundaries, mean absolute differences from MRLC annual county summaries were under 0.06 percentage points for each category. Orange County uses the full Census footprint here (983 km² versus 905 km² in MRLC summaries). Most of the difference is open water. This affects county and regional totals.</p>
 <h3>Interpreting change</h3><p>Loss and gain compare endpoints. Harvest, regrowth, drought and classification error can all affect results. A forest loss does not establish permanent deforestation, and water area does not measure volume. Intermediate reversals are absent from transition totals. The percentage uses starting area as its denominator.</p>
 <p><a href="https://www.mrlc.gov/viewer/" target="_blank" rel="noopener">MRLC viewer ↗</a> &nbsp; <a href="https://www.usgs.gov/centers/eros/science/annual-nlcd-data-access" target="_blank" rel="noopener">USGS Annual NLCD ↗</a> &nbsp; <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2023.html" target="_blank" rel="noopener">Census ↗</a></p>`);
 $("flows").onclick = () => {
   const { a, b, id } = state;
+  if (a === b) return;
   const rows = M.detailedTransfers(a, b, id);
   const total = M.sum(rows.map((r) => r.area));
   const area = M.sum(D.annual[a][id]) * M.acres;
@@ -306,20 +347,23 @@ $("flows").onclick = () => {
   </section>`);
 };
 $("rank").onclick = () => {
+  const single = state.a === state.b;
+  const subtitle = single ? "Area in acres" : "Net change in acres";
+  const header = single ? "" : `<th>${state.b}</th><th>Change</th>`;
   dialog(
-    `<h2>County rankings</h2><p>Net change in acres · ${period()}</p><select aria-label="Rank by metric" id="ranking">${options(M.names.slice(0, 3), M.names[state.k])}</select><select aria-label="Sort direction" id="direction"><option>Largest decline first</option><option>Largest gain first</option></select><table><thead><tr><th>County</th><th>${state.a}</th><th>${state.b}</th><th>Change</th></tr></thead><tbody id="rows"></tbody></table>`,
+    `<h2>County rankings</h2><p>${subtitle} · ${period()}</p><select aria-label="Rank by metric" id="ranking">${options(M.names.slice(0, 3), M.names[state.k])}</select><select aria-label="Sort direction" id="direction"><option>${single ? "Smallest first" : "Largest decline first"}</option><option>${single ? "Largest first" : "Largest gain first"}</option></select><table><thead><tr><th>County</th><th>${state.a}</th>${header}</tr></thead><tbody id="rows"></tbody></table>`,
   );
-  $("direction").selectedIndex = state.k === 1 ? 1 : 0;
+  $("direction").selectedIndex = single || state.k === 1 ? 1 : 0;
   function render() {
     const k = $("ranking").selectedIndex;
     $("rows").innerHTML = D.counties
       .map((c, i) => ({ ...stats(k, i + 1), id: i + 1, name: c.name }))
       .sort(
-        (a, b) => (a.delta - b.delta) * ($("direction").selectedIndex ? -1 : 1),
+        (a, b) => (single ? a.from - b.from : a.delta - b.delta) * ($("direction").selectedIndex ? -1 : 1),
       )
       .map(
         (r) =>
-          `<tr><td><button data-id="${r.id}">${r.name}</button></td><td>${fmt(r.from)}</td><td>${fmt(r.to)}</td><td>${signed(r.delta)}</td></tr>`,
+          `<tr><td><button data-id="${r.id}">${r.name}</button></td><td>${fmt(r.from)}</td>${single ? "" : `<td>${fmt(r.to)}</td><td>${signed(r.delta)}</td>`}</tr>`,
       )
       .join("");
   }
@@ -370,6 +414,7 @@ $("context").onclick = () => {
   const {a,b,id} = state;
   const {mix,pairs} = window.CONTEXT;
   const change = pairs[a+"-"+b];
+  if (!change) return;
   const gain = stats(1).gained;
   const pct = (n,total) => total ? (100*n/total).toFixed(1)+"%" : "—";
   const forest = y => D.annual[y][id][0];
@@ -396,6 +441,7 @@ $("context").onclick = () => {
 
 $("trace").onclick = () => {
   const {a,b,id} = state;
+  if (!FOREST_HISTORY[a+"-"+b]) return;
   const r = Object.fromEntries(Object.entries(FOREST_HISTORY[a+"-"+b]).map(([key,values])=>[key, values[id]]));
   const acres = n => fmt(n*M.acres);
   const share = (v,n=r.departed) => n ? (100*v/n).toFixed(1)+"%" : "—";

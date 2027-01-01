@@ -43,62 +43,81 @@ let W,
   moved,
   dirty = false;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const rasterW = D.width / 2,
-  rasterH = D.height / 2;
-async function load(year) {
-  if (cache.has(year)) return cache.get(year);
-  const image = new Image();
-  image.src = "data/" + year + ".png";
-  await image.decode();
-  if (image.width !== rasterW || image.height !== rasterH)
-    throw Error("Unexpected grid size");
-  const layer = document.createElement("canvas");
-  layer.width = rasterW;
-  layer.height = rasterH;
-  const c = layer.getContext("2d"),
-    codes = new Uint8Array(rasterW * rasterH);
-  c.drawImage(image, 0, 0);
-  const buffer = c.getImageData(0, 0, rasterW, rasterH),
-    p = buffer.data;
-  for (let i = 0, j = 0; i < p.length; i += 4, j++) {
-    const code = p[i],
-      rgb = colors[code];
-    codes[j] = lookup[code];
-    p[i] = rgb >> 16;
-    p[i + 1] = (rgb >> 8) & 255;
-    p[i + 2] = rgb & 255;
-  }
-  c.putImageData(buffer, 0, 0);
-  if (cache.size >= 3) cache.delete(cache.keys().next().value);
-  const result = { layer, codes };
-  cache.set(year, result);
-  return result;
+// Two four-bit class indices per byte. Every fifth year is independent.
+// Other years store the exact bit changes from the previous grid.
+const classes = [0, ...D.groups.flat()];
+const pending = new Map();
+async function unpack(year) {
+  const response = await fetch("data/annual/" + year + ".bin");
+  if (!response.ok) throw Error("Missing map for " + year);
+  const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (bytes.length !== D.width * D.height / 2) throw Error("Invalid map grid");
+  return bytes;
+}
+function load(year) {
+  if (cache.has(year)) return Promise.resolve(cache.get(year));
+  if (pending.has(year)) return pending.get(year);
+  const task = (async () => {
+    const [bytes, previous] = await Promise.all([
+      unpack(year), year % 5 ? load(year - 1) : null
+    ]);
+    if (previous) {
+      const old = previous.layer.bytes;
+      for (let i = 0; i < bytes.length; i++) bytes[i] ^= old[i];
+    }
+    const result = {layer: {bytes, year}};
+    if (cache.size >= 3) cache.delete(cache.keys().next().value);
+    cache.set(year, result);
+    return result;
+  })().finally(() => pending.delete(year));
+  pending.set(year, task);
+  return task;
 }
 function difference(start, end, k) {
-  const layer = document.createElement("canvas");
-  layer.width = rasterW;
-  layer.height = rasterH;
-  const c = layer.getContext("2d"),
-    buf = c.createImageData(rasterW, rasterH),
-    p = buf.data;
-  for (let i = 0, j = 0; i < p.length; i += 4, j++) {
-    const before = start.codes[j] === k,
-      after = end.codes[j] === k;
-    const rgb =
-      before && !after
-        ? 0xff8b58
-        : after && !before
-          ? 0x9bf3a5
-          : after
-            ? 0x406359
-            : 0x203935;
-    p[i] = rgb >> 16;
-    p[i + 1] = (rgb >> 8) & 255;
-    p[i + 2] = rgb & 255;
-    p[i + 3] = 255;
+  return {...end.layer, before: start.layer.bytes, baseline: start.layer.year, k};
+}
+const tiles = new Map();
+function tile(layer, x, y, step) {
+  const key = [layer.year, layer.baseline, layer.k, x, y, step].join("/");
+  if (tiles.has(key)) return tiles.get(key);
+  const surface = document.createElement("canvas");
+  surface.width = surface.height = 500 / step;
+  const c = surface.getContext("2d");
+  const image = c.createImageData(surface.width, surface.height);
+  const p = image.data;
+  const {bytes, before, k} = layer;
+  let i = 0;
+  for (let row = y + step - 1; row < y + 500; row += step) {
+    for (let col = x + step - 1; col < x + 500; col += step) {
+      const index = (row * D.width + col) >> 1;
+      const shift = col % 2 ? 0 : 4;
+      const code = classes[(bytes[index] >> shift) & 15];
+      let rgb = colors[code];
+      if (before) {
+        const was = lookup[classes[(before[index] >> shift) & 15]] === k;
+        const now = lookup[code] === k;
+        rgb = was ? (now ? 0x406359 : 0xff8b58) : (now ? 0x9bf3a5 : 0x203935);
+      }
+      p[i++] = rgb >> 16;
+      p[i++] = (rgb >> 8) & 255;
+      p[i++] = rgb & 255;
+      p[i++] = 255;
+    }
   }
-  c.putImageData(buf, 0, 0);
-  return layer;
+  c.putImageData(image, 0, 0);
+  if (tiles.size >= 48) tiles.delete(tiles.keys().next().value);
+  tiles.set(key, surface);
+  return surface;
+}
+function paintLayer(layer, ox, oy, z) {
+  if (!layer.bytes) return ctx.drawImage(layer, 0, 0, D.width, D.height);
+  const step = z * dpr >= 0.5 ? 1 : 2;
+  const left = Math.max(0, Math.floor(-ox / z / 500) * 500);
+  const top = Math.max(0, Math.floor(-oy / z / 500) * 500);
+  for (let y = top; y < Math.min(D.height, (H - oy) / z); y += 500)
+    for (let x = left; x < Math.min(D.width, (W - ox) / z); x += 500)
+      ctx.drawImage(tile(layer, x, y, step), x, y, 500, 500);
 }
 function positionSlider() {
   swipe.style.setProperty("--width", W + "px");
@@ -114,7 +133,8 @@ divider.oninput = () => {
   draw();
 };
 async function updateMap() {
-  const { mode, a, b, k } = state,
+  const { a, b, k } = state,
+    mode = a === b ? "cover" : state.mode,
     seq = ++version;
   const labels =
     mode === "change" ? ["Loss", "Gain", "Retained", "Neither year"] : M.names;
@@ -138,11 +158,15 @@ async function updateMap() {
   $("loading").textContent = "Reading satellite data…";
   $("loading").hidden = false;
   try {
+    if (pending.size) {
+      await Promise.allSettled([...pending.values()]);
+      if (seq !== version) return false;
+    }
     const [start, end] = await Promise.all([
       mode === "cover" ? null : load(a),
       load(b),
     ]);
-    if (seq !== version) return;
+    if (seq !== version) return false;
     frame = {
       mode,
       left: start?.layer,
@@ -150,6 +174,7 @@ async function updateMap() {
     };
     $("loading").hidden = true;
     draw();
+    return true;
   } catch (err) {
     if (seq === version) {
       frame = null;
@@ -157,6 +182,7 @@ async function updateMap() {
       $("loading").textContent = "Map unavailable. Reload to retry.";
       console.error(err);
     }
+    return false;
   }
 }
 function initialView() {
@@ -165,23 +191,35 @@ function initialView() {
   view.z = Math.max(W / 2920, H / 2300);
   draw();
 }
+// Keep the same ground point above the timeline or under the field-note pin.
+function lift(h) {
+  return reading ? h * 0.1 : Math.min(57, h * 0.12);
+}
+function fitScale(w, h) {
+  return Math.min(Math.max(1, W - 55) / w, Math.max(H * 0.42, H - 245) / h) * 0.95;
+}
 function fitView() {
   const [x, y, r, b] = state.id
     ? D.counties[state.id - 1].bounds
     : [0, 0, D.width, D.height];
-  view.z = Math.min((W - 55) / (r - x), (H - 245) / (b - y)) * 0.95;
+  view.z = fitScale(r - x, b - y);
   view.x = (x + r) / 2;
-  view.y = (y + b) / 2 + 57 / view.z;
+  view.y = (y + b) / 2 + lift(H) / view.z;
   draw();
 }
 function resize() {
+  const oldH = H;
+  if (!canvas.clientWidth || !canvas.clientHeight) return;
   W = canvas.clientWidth;
   H = canvas.clientHeight;
   dpr = Math.min(2, devicePixelRatio || 1);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   positionSlider();
-  if (reading) centerNote();
+  if (oldH) {
+    view.y += (lift(H) - lift(oldH)) / view.z;
+    draw();
+  } else if (reading) centerNote();
   else if (state.id) fitView();
   else initialView();
 }
@@ -204,13 +242,13 @@ function paint() {
   ctx.scale(z, z);
   ctx.imageSmoothingEnabled = z < 1;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(frame.right, 0, 0, D.width, D.height);
+  paintLayer(frame.right, ox, oy, z);
   if (frame.mode === "split") {
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, (W * state.split - ox) / z, D.height);
     ctx.clip();
-    ctx.drawImage(frame.left, 0, 0, D.width, D.height);
+    paintLayer(frame.left, ox, oy, z);
     ctx.restore();
   }
   const mask = new Path2D();
@@ -290,20 +328,40 @@ function bound() {
   view.y = clamp(view.y, 0, D.height);
   draw();
 }
-function zoom(factor, x = W / 2, y = H / 2) {
+function zoom(factor, x = W / 2, y = H / 2 - lift(H)) {
   const [px, py] = at(x, y);
   view.z = clamp(
     view.z * factor,
-    Math.min(W / D.width, (H - 245) / D.height) * 0.9,
+    Math.min(view.z, compactFloor, fitScale(D.width, D.height)),
     6,
   );
   view.x = px - (x - W / 2) / view.z;
   view.y = py - (y - H / 2) / view.z;
   bound();
 }
+// A viewport-sized map works even where element fullscreen is unavailable.
+let compactFloor = Infinity;
+const expand = $("expand");
+function setExpanded(active) {
+  compactFloor = active ? Math.min(view.z, fitScale(D.width, D.height)) : Infinity;
+  document.body.classList.toggle("expanded", active);
+  expand.setAttribute("aria-pressed", String(active));
+  expand.title = active ? "Exit full screen" : "Full screen";
+  expand.setAttribute("aria-label", expand.title);
+  $("tip").hidden = true;
+  pointers.clear();
+  resize();
+}
+expand.onclick = () => setExpanded(!document.body.classList.contains("expanded"));
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && document.body.classList.contains("expanded")) {
+    setExpanded(false);
+    expand.focus({ preventScroll: true });
+  }
+});
 $("fit").onclick = fitView;
-$("zoomIn").onclick = () => zoom(1.5);
-$("zoomOut").onclick = () => zoom(1 / 1.5);
+$("zoomIn").onclick = () => zoom(1.3);
+$("zoomOut").onclick = () => zoom(1 / 1.3);
 canvas.onwheel = (e) => {
   e.preventDefault();
   zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY);
@@ -321,8 +379,8 @@ canvas.onkeydown = (e) => {
     view.y += (move[1] * 55) / view.z;
     bound();
   }
-  if (["+", "="].includes(e.key)) zoom(1.5);
-  if (e.key === "-") zoom(1 / 1.5);
+  if (["+", "="].includes(e.key)) zoom(1.3);
+  if (e.key === "-") zoom(1 / 1.3);
 };
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);

@@ -52,7 +52,12 @@
             aria-label="Fit selected area"
             title="Fit selected area"
           >
-            <i data-i="fit"></i>
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/>
+            </svg>
+          </button>
+          <button id="expand" aria-label="Full screen" aria-pressed="false" title="Full screen">
+            <i data-i="fit"></i><span aria-hidden="true">×</span>
           </button>
         </div>
         <div id="swipe" hidden>
@@ -80,7 +85,10 @@
             </div>
             <span class="source">LANDSAT &nbsp; / &nbsp; USGS ANNUAL NLCD</span>
           </div>
-          <div id="ticks"></div>
+          <div id="timeline">
+            <input id="scrub" type="range" min="1985" max="2025" step="1" value="2025" aria-label="Map year" />
+            <div id="ticks"></div>
+          </div>
         </div>
       </section>
       <aside id="notebook"></aside>
@@ -96,7 +104,7 @@
         <div id="area"></div>
         <div class="section">
           <div class="overline">
-            <span>Net change</span><span class="period"></span>
+            <span id="metricLabel">Net change</span><span class="period"></span>
           </div>
           <div id="metrics"></div>
         </div>
@@ -130,6 +138,7 @@
       <div id="body"></div>
     </dialog>
     <script src="data/atlas.js"></script>
+    <script src="data/intervals.js"></script>
     <script src="data/context.js"></script>
     <script src="data/history.js"></script>
     <script src="model.js"></script>

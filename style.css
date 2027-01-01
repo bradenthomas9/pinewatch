@@ -242,55 +242,77 @@ footer {
   width: 34px;
   height: 34px;
 }
-#ticks {
-  display: flex;
-  justify-content: space-between;
-  margin: 9px -13px 0;
+#timeline {
   position: relative;
+  margin: 2px -12px 0;
+  color: var(--lime);
 }
-#ticks:before {
+#timeline:before {
   content: "";
   position: absolute;
-  left: 17px;
-  right: 17px;
-  top: 10px;
-  height: 2px;
+  inset: 13px 17px auto;
+  height: 3px;
   background: linear-gradient(
     to right,
     #68807a var(--a),
     var(--lime) var(--a) var(--b),
     #68807a var(--b)
   );
+  border-radius: 2px;
+}
+#timeline:after {
+  content: "";
+  position: absolute;
+  inset: 11px 16px auto;
+  height: 7px;
+  pointer-events: none;
+  background: repeating-linear-gradient(to right, #cbe4cf99 0 1px, transparent 1px 2.5%);
+}
+#scrub {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  margin: 0 7px;
+  width: calc(100% - 14px);
+  height: 29px;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  position: relative;
+  z-index: 1;
+}
+#scrub::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 3px solid #112e29;
+  box-shadow: 0 0 0 1px var(--lime);
+}
+#scrub::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 3px solid #112e29;
+  box-shadow: 0 0 0 1px var(--lime);
+}
+#ticks {
+  display: flex;
+  justify-content: space-between;
 }
 #ticks button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
   font: var(--mono);
-  width: 35px;
-  color: #c6d5cd;
+  width: 34px;
+  color: #b4c6c1;
+  min-height: 20px;
 }
-#ticks button:before {
-  content: "";
-  margin: 7px 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 100%;
-  background: #849892;
-  box-shadow: 0 0 0 2px var(--ink);
-}
-#ticks .active:before {
-  background: var(--lime);
-}
-#ticks .edge:before {
-  box-shadow:
-    0 0 0 2px var(--ink),
-    0 0 0 4px var(--lime);
-}
-#ticks .edge {
-  color: var(--lime);
-}
+#ticks .active { color: #f4f7ed; }
+#ticks .edge { color: var(--lime); }
+#modes button:disabled { opacity: 0.5; cursor: default; }
+#dashboard [hidden] { display: none; }
 #swipe {
   position: absolute;
   top: 0;
@@ -653,14 +675,14 @@ th button {
     right: 10px;
     padding: 10px 14px;
   }
-  #ticks {
-    margin-top: 5px;
+  #timeline {
+    margin-top: 0;
   }
   #ticks button {
     font-size: 10px;
   }
   #legend {
-    bottom: 119px;
+    bottom: 122px;
     left: 10px;
     gap: 9px;
     padding: 9px;
@@ -1147,3 +1169,59 @@ body:not(.reading) :is(#eras, #journey, #notebook),
 #methodLink {
   margin: auto;
 }
+
+/* Map focus mode retains the document scroll position on mobile. */
+body.expanded { overflow: hidden; }
+.expanded #map {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  z-index: 10;
+}
+.expanded header, .expanded aside { visibility: hidden; }
+#controls button { touch-action: manipulation; }
+#expand span, .expanded #expand i { display: none; }
+.expanded #expand span { display: block; }
+@media (max-width: 800px) {
+  #controls button { width: 44px; height: 44px; }
+}
+@media (max-height: 425px) and (orientation: landscape) {
+  .expanded #controls { top: 8px; right: 8px; }
+  .expanded #controls button { height: 38px; }
+  .expanded #clock { bottom: 6px; padding-block: 5px; }
+  .expanded #legend { bottom: 105px; }
+  .expanded #scale { display: none; }
+}
+
+/* Pine-green panels and warm paper lettering. */
+body, #dashboard, #notebook {
+  background: #112e29;
+  color: #f8f5e7;
+}
+aside {
+  --muted: #bacdc1;
+  --rule: #37564b;
+  color-scheme: dark;
+}
+#reset, #trace, #context, #backAtlas, #openCounty, #notebook a, .folio {
+  color: #efcf92;
+}
+#insight { color: #d6e2d7; }
+#flows { background: #285443; }
+#metrics button { --light: #b8ed93; }
+#metrics [data-k="1"] { --light: #ffb68e; }
+#metrics [data-k="2"] { --light: #91d7fa; }
+#metrics button.selected {
+  border-color: var(--light);
+  background: color-mix(in srgb, var(--light) 10%, transparent);
+}
+#metrics em { color: var(--light); }
+.trend { --line: #b8ed93; }
+#dashboard:has([data-k="1"].selected) .trend { --line: #ffb68e; }
+#dashboard:has([data-k="2"].selected) .trend { --line: #91d7fa; }
+#chart polyline, #cursor { stroke: var(--line); }
+#chart circle { fill: var(--line); }
+#chart stop { stop-color: var(--line); }
+#chart path[stroke-dasharray] { stroke: #55776a; }
+#chart output { background: #f8f5e7; color: var(--ink); }
+#notebook .memory { border-color: var(--rule); }
