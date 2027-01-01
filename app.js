@@ -227,14 +227,19 @@ $("play").onclick = () => {
   playback = run;
   $("play").innerHTML = "<i>" + icon("pause") + "</i>";
   $("play").setAttribute("aria-label", "Pause");
-  async function advance() {
-    state.b = state.b === 2025 ? (state.a === 1985 ? 1985 : state.a + 1) : state.b + 1;
+  async function advance(year, prepared) {
+    // Keep the current labels and numbers until the next map is decoded.
+    await prepared;
+    if (run !== playback) return;
+    state.b = year;
     const ready = await refresh();
     if (run !== playback) return;
-    if (!ready || state.b === 2025) return stop();
-    run.timer = setTimeout(advance, 850);
+    if (!ready || year === 2025) return stop();
+    const next = prepareYear(year + 1);
+    run.timer = setTimeout(() => advance(year + 1, next), 850);
   }
-  advance();
+  const first = state.b < 2025 ? state.b + 1 : state.a === 1985 ? 1985 : state.a + 1;
+  advance(first, prepareYear(first));
 };
 for (const [key, id] of [
   ["a", "start"],

@@ -67,7 +67,11 @@ function load(year) {
       for (let i = 0; i < bytes.length; i++) bytes[i] ^= old[i];
     }
     const result = {layer: {bytes, year}};
-    if (cache.size >= 3) cache.delete(cache.keys().next().value);
+    // Keep the comparison baseline available throughout playback.
+    if (cache.size >= 3) {
+      const oldest = [...cache.keys()].find(y => state.mode === "cover" || y !== state.a);
+      cache.delete(oldest);
+    }
     cache.set(year, result);
     return result;
   })().finally(() => pending.delete(year));
@@ -132,6 +136,13 @@ divider.oninput = () => {
   positionSlider();
   draw();
 };
+async function prepareYear(year) {
+  // A failed speculative request gets a normal retry and error UI in updateMap.
+  await Promise.allSettled([
+    load(year),
+    state.mode !== "cover" && year !== state.a ? load(state.a) : null,
+  ]);
+}
 async function updateMap() {
   const { a, b, k } = state,
     mode = a === b ? "cover" : state.mode,
@@ -155,8 +166,13 @@ async function updateMap() {
   swipe.firstElementChild.textContent = a;
   swipe.children[2].textContent = b;
   positionSlider();
-  $("loading").textContent = "Reading satellite data…";
-  $("loading").hidden = false;
+  // Never cover an existing map with a loading message on year changes.
+  const status = $("loading");
+  status.hidden = Boolean(frame);
+  if (!frame) status.textContent = "Opening map…";
+  const delay = setTimeout(() => {
+    if (seq === version) $("timeline").setAttribute("aria-busy", "true");
+  }, 450);
   try {
     if (pending.size) {
       await Promise.allSettled([...pending.values()]);
@@ -179,10 +195,14 @@ async function updateMap() {
     if (seq === version) {
       frame = null;
       draw();
-      $("loading").textContent = "Map unavailable. Reload to retry.";
+      status.textContent = "Map unavailable. Reload to retry.";
+      status.hidden = false;
       console.error(err);
     }
     return false;
+  } finally {
+    clearTimeout(delay);
+    if (seq === version) $("timeline").removeAttribute("aria-busy");
   }
 }
 function initialView() {

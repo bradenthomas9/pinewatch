@@ -1225,3 +1225,8 @@ aside {
 #chart path[stroke-dasharray] { stroke: #55776a; }
 #chart output { background: #f8f5e7; color: var(--ink); }
 #notebook .memory { border-color: var(--rule); }
+/* Slow manual seeks get a small cue on the time rail, outside the map. */
+#timeline[aria-busy="true"]::after {
+  background-color: #eac07b55;
+  border-radius: 4px;
+}
